@@ -1,0 +1,9 @@
+/* Placeholder theme - Member 4 owns this file */
+:root { --brand: #6d28d9; }
+.topbar { background: var(--brand); }
+.sidebar { width: 230px; min-height: calc(100vh - 56px); background: #f7f5fb; border-right: 1px solid #e5e1ef; }
+.side-link { display: block; padding: .5rem .75rem; border-radius: .5rem; color: #333; text-decoration: none; margin-bottom: .25rem; }
+.side-link:hover { background: #ece7f7; }
+.side-link.active { background: #e2d9f6; color: var(--brand); font-weight: 600; }
+.btn-brand { background: var(--brand); color: #fff; }
+.btn-brand:hover { background: #5b21b6; color: #fff; }

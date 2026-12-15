@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-1">Dashboard</h2>
+<p class="text-muted">Music, podcasts and concert management platform</p>
+<div class="row g-3 mt-2">
+  {% for name, state in status.items() %}
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6 class="text-uppercase text-muted mb-2">{{ name }}</h6>
+        {% if state == 'connected' %}
+          <span class="badge bg-success"><i class="bi bi-check-circle"></i> Connected</span>
+        {% else %}
+          <span class="badge bg-danger">Not connected</span>
+          <div class="small text-muted mt-2">{{ state }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

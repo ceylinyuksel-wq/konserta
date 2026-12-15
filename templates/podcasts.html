@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{# REFERENCE PAGE: header + search/filter + table + add/edit modal + delete-confirm modal #}
+{% block title %}Podcasts{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h2 class="mb-0"><i class="bi bi-mic"></i> Podcasts</h2>
+    <small class="text-muted">Manage podcasts and their hosts (Create, Read, Update, Delete)</small>
+  </div>
+  <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#formModal" onclick="openForm(null)">
+    <i class="bi bi-plus-lg"></i> Add New Podcast
+  </button>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-6">
+    <div class="input-group">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input class="form-control" name="q" value="{{ q }}" placeholder="Search by title, description or host...">
+    </div>
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="language">
+      <option value="">All Languages</option>
+      {% for l in languages %}<option value="{{ l }}" {% if l == lang %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-brand"><i class="bi bi-search"></i> Search</button></div>
+  <div class="col-auto"><a class="btn btn-outline-secondary" href="{{ url_for('podcasts.index') }}"><i class="bi bi-arrow-clockwise"></i> Clear</a></div>
+</form>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr><th>#</th><th>Title</th><th>Language</th><th>Hosts</th><th class="text-center">Episodes</th><th class="text-end">Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="text-muted">{{ r.podcast_id }}</td>
+        <td>
+          <div class="fw-semibold">{{ r.title }}</div>
+          {% if r.description %}<div class="small text-muted text-truncate" style="max-width: 380px">{{ r.description }}</div>{% endif %}
+        </td>
+        <td>{% if r.language %}<span class="badge rounded-pill text-bg-light border">{{ r.language }}</span>{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+        <td>{{ r.host_names or '—' }}</td>
+        <td class="text-center">{{ r.episode_count }}</td>
+        <td class="text-end text-nowrap">
+          <button class="btn btn-sm btn-primary" title="Edit" data-bs-toggle="modal" data-bs-target="#formModal"
+                  onclick='openForm({{ r | tojson }})'><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-danger" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                  onclick='openDelete({{ r.podcast_id }}, {{ r.title | tojson }}, {{ r.episode_count }})'><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No podcasts found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="card-footer small text-muted">Showing {{ rows|length }} of {{ total }} podcasts</div>
+</div>
+
+<!-- Add / Edit modal -->
+<div class="modal fade" id="formModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><form class="modal-content" id="itemForm" method="post" novalidate>
+    <div class="modal-header"><h5 class="modal-title" id="formTitle">Add New Podcast</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Title <span class="text-danger">*</span></label>
+          <input class="form-control" name="title" id="f_title" required maxlength="200">
+          <div class="invalid-feedback">Title is required (max 200 characters).</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Language</label>
+          <input class="form-control" name="language" id="f_language" maxlength="30" list="langList"
+                 pattern="[A-Za-z \-]+">
+          <datalist id="langList">{% for l in languages %}<option value="{{ l }}">{% endfor %}</datalist>
+          <div class="invalid-feedback">Letters only (max 30).</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" name="description" id="f_description" rows="3" maxlength="2000"></textarea>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Hosts</label>
+          <div class="row row-cols-2 row-cols-md-3 g-1">
+            {% for h in hosts %}
+            <div class="col"><div class="form-check">
+              <input class="form-check-input host-cb" type="checkbox" name="host_ids" value="{{ h.host_id }}" id="h{{ h.host_id }}">
+              <label class="form-check-label" for="h{{ h.host_id }}">{{ h.name }}</label>
+            </div></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-brand"><i class="bi bi-save"></i> Save</button>
+    </div>
+  </form></div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" id="deleteForm" method="post">
+    <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-exclamation-circle"></i> Delete Podcast</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      Are you sure you want to delete "<b id="delName"></b>"?
+      <div class="small text-muted mt-1" id="delEpisodes"></div>
+      <div class="small text-muted">This action cannot be undone.</div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
+    </div>
+  </form></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const BASE = '{{ url_for("podcasts.index") }}';
+
+function openForm(row) {
+  const f = document.getElementById('itemForm');
+  f.reset();
+  f.classList.remove('was-validated');
+  document.querySelectorAll('.host-cb').forEach(cb => cb.checked = false);
+  if (row) {
+    document.getElementById('formTitle').textContent = 'Edit Podcast';
+    f.action = BASE + row.podcast_id + '/update';
+    document.getElementById('f_title').value = row.title;
+    document.getElementById('f_language').value = row.language || '';
+    document.getElementById('f_description').value = row.description || '';
+    (row.host_ids || []).forEach(id => { const cb = document.getElementById('h' + id); if (cb) cb.checked = true; });
+  } else {
+    document.getElementById('formTitle').textContent = 'Add New Podcast';
+    f.action = '{{ url_for("podcasts.create") }}';
+  }
+}
+
+// client-side validation (server validates again)
+document.getElementById('itemForm').addEventListener('submit', e => {
+  const f = e.target;
+  if (!f.checkValidity() || !f.title.value.trim()) {
+    e.preventDefault();
+    if (!f.title.value.trim()) f.title.value = '';
+    f.classList.add('was-validated');
+  }
+});
+
+function openDelete(id, name, episodes) {
+  document.getElementById('deleteForm').action = BASE + id + '/delete';
+  document.getElementById('delName').textContent = name;
+  document.getElementById('delEpisodes').textContent =
+    episodes > 0 ? `Its ${episodes} episode(s) and host links will also be deleted.` : '';
+}
+</script>
+{% endblock %}
