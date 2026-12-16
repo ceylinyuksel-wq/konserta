@@ -1,11 +1,15 @@
--- CS306 Project Phase 2: Konserta (Music, Podcasts, and Concert Management Platform)
--- Group 16 | Target: MySQL 8.0.16 or later (CHECK enforcement)
--- Running this script RESETS the database (drops and recreates it).
-SET NAMES utf8mb4;
+-- Konserta | CS306 Project Part 1 | Group 16
+-- init.sql: sema + ornek veri (MySQL 8.0.16+)
+-- Dosya tekrar calistirilabilir: veritabani sifirdan olusturulur.
+-- Calistirma:  mysql -u root -p < init.sql
+
 DROP DATABASE IF EXISTS konserta_db;
 CREATE DATABASE konserta_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE konserta_db;
+
 -- ===================== Entities =====================
+-- Not: Tek kolonlu surrogate PK'ler AUTO_INCREMENT yapildi, boylece web
+-- arayuzunden yeni kayit eklerken ID elle girilmez. Phase 2 semasindan tek fark budur.
 
 CREATE TABLE Country (
     country_code CHAR(2) PRIMARY KEY,
@@ -13,14 +17,14 @@ CREATE TABLE Country (
 );
 
 CREATE TABLE SubscriptionPlan (
-    plan_id       INT PRIMARY KEY,
+    plan_id       INT AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(50) NOT NULL UNIQUE,
     monthly_price DECIMAL(6,2) NOT NULL CHECK (monthly_price >= 0),
     max_devices   INT NOT NULL CHECK (max_devices > 0)
 );
 
 CREATE TABLE Users (
-    user_id      INT PRIMARY KEY,
+    user_id      INT AUTO_INCREMENT PRIMARY KEY,
     name         VARCHAR(100) NOT NULL,
     email        VARCHAR(150) NOT NULL UNIQUE,
     reg_date     DATE NOT NULL,
@@ -31,7 +35,7 @@ CREATE TABLE Users (
 );
 
 CREATE TABLE Device (
-    device_id   INT PRIMARY KEY,
+    device_id   INT AUTO_INCREMENT PRIMARY KEY,
     name        VARCHAR(100) NOT NULL,
     device_type VARCHAR(30) NOT NULL,
     os          VARCHAR(30),
@@ -40,7 +44,7 @@ CREATE TABLE Device (
 );
 
 CREATE TABLE Payment (
-    payment_id     INT PRIMARY KEY,
+    payment_id     INT AUTO_INCREMENT PRIMARY KEY,
     payment_date   DATE NOT NULL,
     amount         DECIMAL(8,2) NOT NULL CHECK (amount >= 0),
     payment_method VARCHAR(30) NOT NULL,
@@ -54,13 +58,13 @@ CREATE TABLE Payment (
 );
 
 CREATE TABLE RecordLabel (
-    label_id      INT PRIMARY KEY,
+    label_id      INT AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
     founding_year INT
 );
 
 CREATE TABLE Artist (
-    artist_id  INT PRIMARY KEY,
+    artist_id  INT AUTO_INCREMENT PRIMARY KEY,
     stage_name VARCHAR(100) NOT NULL,
     biography  TEXT,
     label_id   INT,                 -- NULL for independent artists
@@ -68,13 +72,13 @@ CREATE TABLE Artist (
 );
 
 CREATE TABLE Album (
-    album_id     INT PRIMARY KEY,
+    album_id     INT AUTO_INCREMENT PRIMARY KEY,
     title        VARCHAR(200) NOT NULL,
     release_date DATE
 );
 
 CREATE TABLE Song (
-    song_id      INT PRIMARY KEY,
+    song_id      INT AUTO_INCREMENT PRIMARY KEY,
     title        VARCHAR(200) NOT NULL,
     duration     INT NOT NULL CHECK (duration > 0),  -- seconds
     release_date DATE,
@@ -83,13 +87,13 @@ CREATE TABLE Song (
 );
 
 CREATE TABLE Genre (
-    genre_id    INT PRIMARY KEY,
+    genre_id    INT AUTO_INCREMENT PRIMARY KEY,
     name        VARCHAR(50) NOT NULL UNIQUE,
     description TEXT
 );
 
 CREATE TABLE Playlist (
-    playlist_id   INT PRIMARY KEY,
+    playlist_id   INT AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
     creation_date DATE NOT NULL,
     visibility    VARCHAR(10) NOT NULL DEFAULT 'private'
@@ -99,19 +103,19 @@ CREATE TABLE Playlist (
 );
 
 CREATE TABLE Podcast (
-    podcast_id  INT PRIMARY KEY,
+    podcast_id  INT AUTO_INCREMENT PRIMARY KEY,
     title       VARCHAR(200) NOT NULL,
     description TEXT,
     language    VARCHAR(30)
 );
 
 CREATE TABLE Host (
-    host_id   INT PRIMARY KEY,
+    host_id   INT AUTO_INCREMENT PRIMARY KEY,
     name      VARCHAR(100) NOT NULL,
     biography TEXT
 );
--- Weak entity: identified by (podcast_id, episode_no)
 
+-- Weak entity: identified by (podcast_id, episode_no)
 CREATE TABLE Episode (
     podcast_id       INT NOT NULL,
     episode_no       INT NOT NULL,
@@ -123,7 +127,7 @@ CREATE TABLE Episode (
 );
 
 CREATE TABLE Venue (
-    venue_id     INT PRIMARY KEY,
+    venue_id     INT AUTO_INCREMENT PRIMARY KEY,
     name         VARCHAR(100) NOT NULL,
     address      VARCHAR(255) NOT NULL,
     capacity     INT NOT NULL CHECK (capacity > 0),
@@ -132,7 +136,7 @@ CREATE TABLE Venue (
 );
 
 CREATE TABLE Concert (
-    concert_id   INT PRIMARY KEY,
+    concert_id   INT AUTO_INCREMENT PRIMARY KEY,
     title        VARCHAR(200) NOT NULL,
     concert_date DATE NOT NULL,
     start_time   TIME NOT NULL,
@@ -141,7 +145,7 @@ CREATE TABLE Concert (
 );
 
 CREATE TABLE Ticket (
-    ticket_id      INT PRIMARY KEY,
+    ticket_id      INT AUTO_INCREMENT PRIMARY KEY,
     seat_no        VARCHAR(10) NOT NULL,
     purchase_date  DATE NOT NULL,
     purchase_price DECIMAL(8,2) NOT NULL CHECK (purchase_price >= 0),
@@ -151,6 +155,7 @@ CREATE TABLE Ticket (
     FOREIGN KEY (user_id) REFERENCES Users(user_id),
     FOREIGN KEY (concert_id) REFERENCES Concert(concert_id)
 );
+
 -- ===================== Many-to-many relationships =====================
 
 CREATE TABLE Performs_On (
@@ -215,52 +220,219 @@ CREATE TABLE Performs_At (
     FOREIGN KEY (concert_id) REFERENCES Concert(concert_id) ON DELETE CASCADE
 );
 
--- =====================================================================
--- SAMPLE DATA
--- Each page owner adds the rows for their own tables below.
--- Insert order matters because of foreign keys.
--- =====================================================================
+-- ===================== Sample data =====================
 
--- ---------- Podcasts section (Member 3) ----------
+INSERT INTO Country (country_code, name) VALUES
+('TR', 'Turkey'),
+('US', 'United States'),
+('GB', 'United Kingdom'),
+('DE', 'Germany'),
+('FR', 'France');
+
+INSERT INTO SubscriptionPlan (plan_id, name, monthly_price, max_devices) VALUES
+(1, 'Free',    0.00,  1),
+(2, 'Premium', 9.99,  3),
+(3, 'Family',  14.99, 6),
+(4, 'Student', 4.99,  2);
+
+INSERT INTO Users (user_id, name, email, reg_date, country_code, plan_id) VALUES
+(1, 'Ayse Demir',    'ayse.demir@example.com',    '2025-01-10', 'TR', 2),
+(2, 'Mehmet Kaya',   'mehmet.kaya@example.com',   '2025-02-18', 'TR', 1),
+(3, 'John Smith',    'john.smith@example.com',    '2025-03-05', 'US', 3),
+(4, 'Emma Brown',    'emma.brown@example.com',    '2025-04-22', 'GB', 2),
+(5, 'Lena Mueller',  'lena.mueller@example.com',  '2025-06-01', 'DE', 4),
+(6, 'Pierre Dubois', 'pierre.dubois@example.com', '2025-07-14', 'FR', 1),
+(7, 'Zeynep Arslan', 'zeynep.arslan@example.com', '2025-09-09', 'TR', 4),
+(8, 'Can Yildiz',    'can.yildiz@example.com',    '2025-11-30', 'TR', 2);
+
+INSERT INTO Device (device_id, name, device_type, os, user_id) VALUES
+(1,  'iPhone 14',     'phone',   'iOS',      1),
+(2,  'Galaxy Tab S8', 'tablet',  'Android',  1),
+(3,  'Pixel 8',       'phone',   'Android',  2),
+(4,  'MacBook Pro',   'laptop',  'macOS',    3),
+(5,  'iPad Air',      'tablet',  'iPadOS',   3),
+(6,  'Echo Dot',      'speaker', 'Alexa',    3),
+(7,  'ThinkPad X1',   'laptop',  'Windows',  4),
+(8,  'Galaxy S23',    'phone',   'Android',  5),
+(9,  'Desktop PC',    'desktop', 'Windows',  5),
+(10, 'iPhone 13',     'phone',   'iOS',      7),
+(11, 'Pixel 7',       'phone',   'Android',  8),
+(12, 'Smart TV',      'tv',      'Tizen',    8);
+
+INSERT INTO Payment (payment_id, payment_date, amount, payment_method, period_start, period_end, user_id, plan_id) VALUES
+(1, '2026-10-10', 9.99,  'Credit Card', '2026-10-10', '2026-11-09', 1, 2),
+(2, '2026-11-10', 9.99,  'Credit Card', '2026-11-10', '2026-12-09', 1, 2),
+(3, '2026-11-15', 14.99, 'PayPal',      '2026-11-15', '2026-12-14', 3, 3),
+(4, '2026-11-20', 9.99,  'Debit Card',  '2026-11-20', '2026-12-19', 4, 2),
+(5, '2026-11-05', 4.99,  'Credit Card', '2026-11-05', '2026-12-04', 5, 4),
+(6, '2026-12-05', 4.99,  'Credit Card', '2026-12-05', '2027-01-04', 5, 4),
+(7, '2026-11-12', 4.99,  'Debit Card',  '2026-11-12', '2026-12-11', 7, 4),
+(8, '2026-11-18', 9.99,  'Credit Card', '2026-11-18', '2026-12-17', 8, 2);
+
+INSERT INTO RecordLabel (label_id, name, founding_year) VALUES
+(1, 'Anatolia Records',      1998),
+(2, 'Blue Harbor Music',     2005),
+(3, 'Nightfall Entertainment', 2012),
+(4, 'Echo Valley Records',   1985);
+
+INSERT INTO Artist (artist_id, stage_name, biography, label_id) VALUES
+(1, 'Selin Aydin',       'Istanbul-born pop singer-songwriter known for atmospheric ballads.', 1),
+(2, 'The Midnight Owls', 'London indie rock band formed in 2016.',                             2),
+(3, 'DJ Kaan',           'Electronic producer and festival headliner from Izmir.',             3),
+(4, 'Luna Rivera',       'New York singer with a soft, acoustic-leaning sound.',               2),
+(5, 'Marcus Hale',       'Folk and jazz guitarist from Nashville.',                            4),
+(6, 'Elif Su',           'Independent folk artist writing in Turkish and English.',            NULL),
+(7, 'Neon Pulse',        'Berlin synthwave duo.',                                              3),
+(8, 'Baran Tekin',       'Rapper and producer from Ankara.',                                   1);
+
+INSERT INTO Album (album_id, title, release_date) VALUES
+(1, 'Gece Yolcusu',      '2024-03-15'),
+(2, 'City Lights',       '2023-09-01'),
+(3, 'Electric Dreams',   '2025-05-20'),
+(4, 'Acoustic Mornings', '2022-11-11');
+
+INSERT INTO Song (song_id, title, duration, release_date, album_id) VALUES
+(1,  'Gece Yolcusu',      215, '2024-03-15', 1),
+(2,  'Yildizlar Altinda', 198, '2024-03-15', 1),
+(3,  'Sahil',             241, '2024-03-15', 1),
+(4,  'City Lights',       232, '2023-09-01', 2),
+(5,  'Midnight Drive',    208, '2023-09-01', 2),
+(6,  'Neon Rain',         189, '2023-09-01', 2),
+(7,  'Electric Dreams',   255, '2025-05-20', 3),
+(8,  'Pulse',             201, '2025-05-20', 3),
+(9,  'Digital Love',      223, '2025-05-20', 3),
+(10, 'Morning Coffee',    176, '2022-11-11', 4),
+(11, 'Quiet River',       194, '2022-11-11', 4),
+(12, 'Summer Haze',       212, '2025-07-04', NULL),
+(13, 'Kalbimin Sesi',     227, '2025-09-12', NULL),
+(14, 'Run Away',          205, '2026-01-16', NULL);
+
+INSERT INTO Genre (genre_id, name, description) VALUES
+(1, 'Pop',        'Catchy, mainstream-oriented popular music.'),
+(2, 'Rock',       'Guitar-driven music with strong rhythm.'),
+(3, 'Electronic', 'Music produced with synthesizers and digital tools.'),
+(4, 'Jazz',       'Improvisation-focused genre with swing and blues roots.'),
+(5, 'Folk',       'Traditional and acoustic storytelling music.'),
+(6, 'Hip-Hop',    'Rhythmic vocal delivery over beats.');
+
+INSERT INTO Performs_On (artist_id, song_id, role) VALUES
+(1, 1,  'main'),
+(1, 2,  'main'),
+(1, 3,  'main'),
+(8, 3,  'featured'),
+(2, 4,  'main'),
+(2, 5,  'main'),
+(2, 6,  'main'),
+(4, 6,  'featured'),
+(7, 7,  'main'),
+(3, 7,  'featured'),
+(3, 9,  'main'),
+(7, 9,  'featured'),
+(7, 8,  'main'),
+(5, 10, 'main'),
+(5, 11, 'main'),
+(6, 11, 'featured'),
+(4, 12, 'main'),
+(6, 13, 'main'),
+(8, 14, 'main'),
+(1, 14, 'featured');
+
+INSERT INTO Contributes_To (artist_id, album_id) VALUES
+(1, 1), (8, 1),
+(2, 2), (4, 2),
+(7, 3), (3, 3),
+(5, 4), (6, 4);
+
+INSERT INTO Song_Genre (song_id, genre_id) VALUES
+(1, 1), (2, 1), (2, 5), (3, 1),
+(4, 2), (5, 2), (6, 2), (6, 1),
+(7, 3), (8, 3), (9, 3), (9, 1),
+(10, 5), (10, 4), (11, 5),
+(12, 1), (13, 5), (13, 1),
+(14, 6), (14, 1);
+
+INSERT INTO Playlist (playlist_id, name, creation_date, visibility, user_id) VALUES
+(1, 'Morning Vibes', '2026-02-01', 'public',  1),
+(2, 'Workout Mix',   '2026-03-10', 'private', 3),
+(3, 'Chill Evening', '2026-04-22', 'public',  4),
+(4, 'Road Trip',     '2026-05-15', 'private', 8);
+
+INSERT INTO Playlist_Song (playlist_id, song_id, position, added_date) VALUES
+(1, 10, 1, '2026-02-01'),
+(1, 11, 2, '2026-02-02'),
+(1, 1,  3, '2026-02-10'),
+(2, 7,  1, '2026-03-10'),
+(2, 8,  2, '2026-03-11'),
+(2, 14, 3, '2026-03-20'),
+(3, 5,  1, '2026-04-22'),
+(3, 4,  2, '2026-04-25'),
+(4, 12, 1, '2026-05-15'),
+(4, 13, 2, '2026-05-16'),
+(4, 2,  3, '2026-05-20');
+
+INSERT INTO Listens (user_id, song_id, play_count, last_listened) VALUES
+(1, 1,  42, '2026-12-10 08:15:00'),
+(1, 10, 18, '2026-12-12 07:45:00'),
+(1, 11, 9,  '2026-12-12 07:50:00'),
+(2, 13, 25, '2026-12-11 21:30:00'),
+(3, 7,  31, '2026-12-13 18:05:00'),
+(3, 14, 12, '2026-12-13 18:20:00'),
+(4, 4,  20, '2026-12-09 22:10:00'),
+(4, 5,  14, '2026-12-09 22:15:00'),
+(5, 9,  7,  '2026-12-08 13:00:00'),
+(6, 6,  3,  '2026-11-28 19:40:00'),
+(7, 2,  16, '2026-12-14 09:30:00'),
+(7, 3,  11, '2026-12-14 09:35:00'),
+(8, 12, 22, '2026-12-14 23:10:00'),
+(8, 13, 8,  '2026-12-14 23:15:00');
+
 INSERT INTO Podcast (podcast_id, title, description, language) VALUES
-(1, 'Backstage Stories', 'Musicians talk about life on tour and behind the scenes.', 'English'),
-(2, 'Sound of Anatolia', 'Weekly conversations about Turkish music and its history.', 'Turkish'),
-(3, 'The Producer''s Chair', 'Interviews with record producers about how hits are made.', 'English'),
-(4, 'Jazz After Midnight', 'Late-night conversations on jazz history and new releases.', 'English'),
-(5, 'Concert Notes', 'This week''s concerts, festival news and live show picks.', 'Turkish'),
-(6, 'Indie Radar', 'New independent artists worth your attention.', 'English'),
-(7, 'Classical Music 101', 'A beginner-friendly series on classical music.', 'Spanish'),
-(8, 'Charts & Numbers', 'Streaming data, charts and the music business.', 'English');
+(1, 'Tech Talk Turkiye', 'Weekly discussion on technology and startups in Turkey.', 'Turkish'),
+(2, 'History Unwrapped',  'Short stories from the most surprising moments in history.', 'English'),
+(3, 'Music Minds',        'Interviews with musicians and producers about their craft.', 'English');
 
 INSERT INTO Host (host_id, name, biography) VALUES
-(1, 'Emma Clarke', 'Music journalist and former tour manager.'),
-(2, 'Deniz Aydin', 'Radio presenter and music critic.'),
-(3, 'Marcus Lee', 'Grammy-nominated record producer.'),
-(4, 'Selin Kaya', 'Concert promoter and festival organizer.'),
-(5, 'Oliver Grant', 'Jazz pianist and educator.'),
-(6, 'Priya Nair', 'Data analyst covering the music industry.');
+(1, 'Burak Celik',   'Software engineer and tech commentator.'),
+(2, 'Sarah Collins', 'Historian and former BBC radio producer.'),
+(3, 'David Park',    'Music journalist and podcast host.');
 
 INSERT INTO Hosts (host_id, podcast_id) VALUES
-(1, 1), (2, 2), (3, 3), (1, 3), (5, 4), (4, 5), (2, 5),
-(1, 6), (5, 7), (6, 8);
+(1, 1), (2, 2), (3, 3), (1, 3);
 
 INSERT INTO Episode (podcast_id, episode_no, title, duration, publication_date) VALUES
-(1, 1, 'Ten Cities in Twelve Days', 2700, '2026-09-01'),
-(1, 2, 'When the Gear Never Arrives', 3120, '2026-09-15'),
-(1, 3, 'Opening Acts', 2580, '2026-10-01'),
-(2, 1, 'The Story of Arabesque', 3300, '2026-09-05'),
-(2, 2, 'Anatolian Rock', 3600, '2026-09-19'),
-(3, 1, 'Building a Beat from Scratch', 2940, '2026-08-20'),
-(3, 2, 'Mixing vs Mastering', 3180, '2026-09-10'),
-(4, 1, 'Blue Note Years', 3900, '2026-07-30'),
-(5, 1, 'Autumn Festivals', 1800, '2026-10-05'),
-(5, 2, 'Winter Concert Calendar', 2100, '2026-11-02'),
-(6, 1, 'Bedroom Pop Rising', 2400, '2026-10-12'),
-(7, 1, 'The Baroque Era', 2700, '2026-09-25'),
-(8, 1, 'How Streams Turn into Royalties', 2850, '2026-11-10');
+(1, 1, 'Yapay Zeka ve Gelecek',          2700, '2026-01-10'),
+(1, 2, 'Girisim Ekosistemi',             3100, '2026-01-17'),
+(1, 3, 'Acik Kaynak Dunyasi',            2900, '2026-01-24'),
+(2, 1, 'The Fall of Constantinople',     2400, '2026-02-03'),
+(2, 2, 'The Silk Road Revisited',        2650, '2026-02-10'),
+(2, 3, 'Ancient Engineering Marvels',    2500, '2026-02-17'),
+(3, 1, 'Inside the Studio',              3300, '2026-03-05'),
+(3, 2, 'From Bedroom to Stage',          3050, '2026-03-12');
 
--- ---------- Artists & Songs section (Member 2) ----------
--- TODO
+INSERT INTO Venue (venue_id, name, address, capacity, country_code) VALUES
+(1, 'Kucukciftlik Park',  'Macka Cd., Sisli, Istanbul',        8000,  'TR'),
+(2, 'Madison Hall',       '4 Pennsylvania Plaza, New York',    12000, 'US'),
+(3, 'Royal Arena',        '1 Arena Way, London',               15000, 'GB'),
+(4, 'Waldbuehne Berlin',  'Glockenturmstrasse 1, Berlin',      20000, 'DE');
 
--- ---------- Concerts section (Member 4) ----------
--- TODO (Country -> Venue -> Concert -> Ticket; Ticket also needs Users)
+INSERT INTO Concert (concert_id, title, concert_date, start_time, venue_id) VALUES
+(1, 'Selin Aydin Live in Istanbul',      '2027-02-14', '20:00:00', 1),
+(2, 'The Midnight Owls World Tour',      '2027-03-20', '19:30:00', 3),
+(3, 'Electric Dreams Festival',          '2027-06-05', '18:00:00', 4),
+(4, 'Luna Rivera Acoustic Night',        '2027-01-25', '21:00:00', 2);
+
+INSERT INTO Performs_At (artist_id, concert_id) VALUES
+(1, 1), (8, 1),
+(2, 2),
+(7, 3), (3, 3), (4, 3),
+(4, 4), (5, 4);
+
+INSERT INTO Ticket (ticket_id, seat_no, purchase_date, purchase_price, user_id, concert_id) VALUES
+(1, 'A-12', '2026-11-20', 75.00,  1, 1),
+(2, 'A-13', '2026-11-20', 75.00,  1, 1),
+(3, 'B-05', '2026-11-25', 60.00,  2, 1),
+(4, 'C-21', '2026-12-01', 95.00,  4, 2),
+(5, 'C-22', '2026-12-01', 95.00,  3, 2),
+(6, 'F-101','2026-12-03', 120.00, 5, 3),
+(7, 'F-102','2026-12-03', 120.00, 7, 3),
+(8, 'D-07', '2026-12-08', 85.00,  3, 4);
