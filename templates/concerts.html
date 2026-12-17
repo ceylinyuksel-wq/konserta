@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% from "components/feedback.html" import record_modal %}
+{% set tickets_tab = tab == "tickets" %}
+{% set item = "ticket" if tickets_tab else "concert" %}
+{% set create_url = url_for('concerts.create_ticket' if tickets_tab else 'concerts.create') %}
+
+{% macro actions(edit_url, delete_url, label, values, can_delete=true) %}
+  <div class="row-actions">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="modal" data-bs-target="#record-editor"
+            data-action="{{ edit_url }}" data-values='{{ values | tojson }}'
+            aria-label="Edit {{ label }}">
+      <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-danger"
+            data-bs-toggle="modal" data-bs-target="#record-delete"
+            data-action="{{ delete_url }}" data-label="{{ label }}"
+            aria-label="Delete {{ label }}"
+            {% if not can_delete %}disabled title="Remove the concert's tickets first"{% endif %}>
+      <i class="bi bi-trash" aria-hidden="true"></i> Delete
+    </button>
+  </div>
+{% endmacro %}
+
+{% block title %}Concerts & Tickets{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+  <div>
+    <h1>Concerts &amp; Tickets</h1>
+    <p>{{ 'Manage reservations and seat assignments.' if tickets_tab else 'Manage concerts, venues, and artist lineups.' }}</p>
+  </div>
+  <button type="button" class="btn btn-brand add-button" data-bs-toggle="modal" data-bs-target="#record-editor"
+          {% if unavailable or (tickets_tab and (not concerts or not buyers)) or (not tickets_tab and not venues) %}disabled{% endif %}>
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Add {{ item }}
+  </button>
+</header>
+{% if not unavailable and tickets_tab and (not concerts or not buyers) %}
+<p class="text-muted">A concert and a registered user are required to create a ticket.</p>
+{% elif not unavailable and not tickets_tab and not venues %}
+<p class="text-muted">A venue is required to create a concert.</p>
+{% endif %}
+
+<nav class="section-tabs" aria-label="Concert management">
+  <a href="{{ url_for('concerts.index') }}"{% if not tickets_tab %} aria-current="page"{% endif %}>
+    <i class="bi bi-calendar-event" aria-hidden="true"></i> Concerts
+  </a>
+  <a href="{{ url_for('concerts.index', tab='tickets') }}"{% if tickets_tab %} aria-current="page"{% endif %}>
+    <i class="bi bi-ticket-perforated" aria-hidden="true"></i> Tickets
+  </a>
+</nav>
+
+<section class="records-panel">
+  <form action="{{ url_for('concerts.index') }}" method="get" class="record-filters" role="search">
+    {% if tickets_tab %}<input type="hidden" name="tab" value="tickets">{% endif %}
+    <div class="input-group search-field">
+      <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+      <input class="form-control" name="q" value="{{ q }}" aria-label="Search {{ tab }}"
+             placeholder="{{ 'Search by seat, concert, or buyer' if tickets_tab else 'Search by concert, venue, or artist' }}">
+    </div>
+    {% if tickets_tab %}
+      <select class="form-select concert-filter" name="concert_id" aria-label="Filter by concert">
+        <option value="">All concerts</option>
+        {% for concert in concerts %}
+          <option value="{{ concert.concert_id }}" {% if concert_id == concert.concert_id %}selected{% endif %}>{{ concert.title }} · {{ concert.concert_date }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
+    <button class="btn btn-outline-secondary">Search</button>
+    {% if q or concert_id %}
+      <a class="btn btn-link" href="{{ url_for('concerts.index', tab=tab) }}">Clear</a>
+    {% endif %}
+  </form>
+  <div class="table-responsive">
+    <table class="table align-middle record-table mb-0">
+      {% if tickets_tab %}
+      <thead><tr><th scope="col">Seat</th><th scope="col">Concert</th><th scope="col">Buyer</th><th scope="col">Purchased</th><th scope="col">Price</th><th scope="col" class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row"><span class="seat-tag">{{ row.seat_no }}</span></th>
+          <td>{{ row.concert_title }}</td>
+          <td>{{ row.buyer_name }}</td>
+          <td class="text-nowrap">{{ row.purchase_date }}</td>
+          <td>{{ '%.2f' | format(row.purchase_price) }}</td>
+          <td>{{ actions(
+            url_for('concerts.update_ticket', ticket_id=row.ticket_id),
+            url_for('concerts.delete_ticket', ticket_id=row.ticket_id),
+            row.seat_no ~ ' (' ~ row.concert_title ~ ')',
+            {'seat_no': row.seat_no, 'purchase_date': row.purchase_date | string,
+             'purchase_price': row.purchase_price | string, 'user_id': row.user_id,
+             'concert_id': row.concert_id}) }}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+      <thead><tr><th scope="col">Concert</th><th scope="col">Date &amp; time</th><th scope="col">Venue</th><th scope="col">Tickets</th><th scope="col" class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row">
+            {{ row.title }}
+            {% if row.artists %}<span class="record-secondary">{{ row.artists | map(attribute='stage_name') | join(', ') }}</span>{% endif %}
+          </th>
+          <td class="text-nowrap">{{ row.concert_date }}<span class="record-secondary">{{ row.start_time[:5] }}</span></td>
+          <td>{{ row.venue_name }}</td>
+          <td><a class="seat-tag ticket-link" href="{{ url_for('concerts.index', tab='tickets', concert_id=row.concert_id) }}"
+                 aria-label="View {{ row.ticket_count }} tickets for {{ row.title }}">{{ row.ticket_count }}</a></td>
+          <td>{{ actions(
+            url_for('concerts.update', concert_id=row.concert_id),
+            url_for('concerts.delete', concert_id=row.concert_id), row.title,
+            {'title': row.title, 'concert_date': row.concert_date | string, 'start_time': row.start_time,
+             'venue_id': row.venue_id, 'artist_ids': row.artists | map(attribute='artist_id') | list},
+            row.ticket_count == 0) }}</td>
+        </tr>
+        {% endfor %}
+      {% endif %}
+      {% if not rows %}
+        <tr><td colspan="{{ 6 if tickets_tab else 5 }}" class="empty-state">
+          {{ 'Records are currently unavailable.' if unavailable else 'No ' ~ tab ~ ' found.' }}
+        </td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% call record_modal('record-editor', 'Add ' ~ item, create_url, 'Save') %}
+  <div class="row g-3">
+    {% if tickets_tab %}
+      <div class="col-12">
+        <label class="form-label" for="ticket-concert">Concert</label>
+        <select id="ticket-concert" class="form-select" name="concert_id" required>
+          <option value="">Select a concert</option>
+          {% for concert in concerts %}
+          <option value="{{ concert.concert_id }}" {% if concert_id == concert.concert_id %}selected{% endif %}>{{ concert.title }} · {{ concert.concert_date }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="ticket-buyer">Buyer</label>
+        <select id="ticket-buyer" class="form-select" name="user_id" required>
+          <option value="">Select a buyer</option>
+          {% for buyer in buyers %}<option value="{{ buyer.user_id }}">{{ buyer.name }} · {{ buyer.email }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="ticket-seat">Seat number</label>
+        <input id="ticket-seat" class="form-control" name="seat_no" required maxlength="10" placeholder="A-12">
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="ticket-date">Purchase date</label>
+        <input id="ticket-date" class="form-control" name="purchase_date" type="date" min="1000-01-01" max="9999-12-31" required>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="ticket-price">Price</label>
+        <input id="ticket-price" class="form-control" name="purchase_price" inputmode="decimal"
+               pattern="[0-9]{1,6}([.][0-9]{1,2})?" maxlength="9" required placeholder="75.00">
+      </div>
+    {% else %}
+      <div class="col-12">
+        <label class="form-label" for="concert-title">Concert title</label>
+        <input id="concert-title" class="form-control" name="title" required maxlength="200">
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="concert-date">Concert date</label>
+        <input id="concert-date" class="form-control" name="concert_date" type="date" min="1000-01-01" max="9999-12-31" required>
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label" for="concert-time">Start time</label>
+        <input id="concert-time" class="form-control" name="start_time" type="time" step="1" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="concert-venue">Venue</label>
+        <select id="concert-venue" class="form-select" name="venue_id" required>
+          <option value="">Select a venue</option>
+          {% for venue in venues %}<option value="{{ venue.venue_id }}">{{ venue.name }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if artists %}
+      <fieldset class="col-12">
+        <legend class="form-label fs-6">Performing artists <span class="text-muted fw-normal">(optional)</span></legend>
+        <div class="artist-options">
+          {% for artist in artists %}
+            <label class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="artist_ids" value="{{ artist.artist_id }}">
+              <span class="form-check-label">{{ artist.stage_name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endcall %}
+
+{% call record_modal('record-delete', 'Delete ' ~ item, '', 'Delete', destructive=true) %}
+  <p class="mb-1">Delete <strong data-delete-label></strong>?</p>
+  <p class="text-muted mb-0">This action is permanent.</p>
+{% endcall %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/records.js') }}"></script>
+{% endblock %}
