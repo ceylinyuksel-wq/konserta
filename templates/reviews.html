@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Reviews{% endblock %}
+
+{% block content %}
+{% set type_badge = {"song": "primary", "album": "success", "podcast": "warning"} %}
+
+<!-- Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0"><i class="bi bi-chat-square-heart"></i> Reviews</h3>
+    <small class="text-muted">User reviews of songs, albums and podcasts (stored in MongoDB)</small>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+    <i class="bi bi-plus-lg"></i> Add Review
+  </button>
+</div>
+
+<!-- Search & filter (READ) -->
+<form class="card card-body mb-3" method="get" action="{{ url_for('reviews.index') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small mb-1">Search</label>
+      <input type="text" class="form-control" name="q" value="{{ filters.q }}"
+             placeholder="Comment, user, title or tag...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Type</label>
+      <select class="form-select" name="type">
+        <option value="">All types</option>
+        {% for t in target_types %}
+          <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Min. rating</label>
+      <select class="form-select" name="min_rating">
+        <option value="">Any</option>
+        {% for n in range(1, 6) %}
+          <option value="{{ n }}" {% if filters.min_rating == n|string %}selected{% endif %}>{{ n }}+ ★</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-search"></i> Search</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('reviews.index') }}" title="Clear filters">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </a>
+    </div>
+  </div>
+</form>
+
+<!-- Review table -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>#</th><th>User</th><th>Type</th><th>Item</th><th>Rating</th>
+          <th style="min-width: 240px;">Comment</th><th>Tags</th><th>Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+        <tr>
+          <td class="text-muted">{{ loop.index }}</td>
+          <td>{{ r.user_name }}</td>
+          <td><span class="badge text-bg-{{ type_badge.get(r.target_type, 'secondary') }}">{{ r.target_type|capitalize }}</span></td>
+          <td class="fw-semibold">{{ r.target_title }}</td>
+          <td class="text-warning text-nowrap">
+            {% for i in range(1, 6) %}<i class="bi {{ 'bi-star-fill' if i <= r.rating else 'bi-star' }}"></i>{% endfor %}
+          </td>
+          <td>{{ r.comment }}</td>
+          <td>
+            {% for tag in r.tags %}<span class="badge rounded-pill text-bg-light border me-1">{{ tag }}</span>{% endfor %}
+          </td>
+          <td class="small text-nowrap">
+            {{ r.created_at.strftime('%d %b %Y') if r.created_at else '-' }}
+            {% if r.updated_at %}<br><span class="text-muted">edited {{ r.updated_at.strftime('%d %b') }}</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary btn-edit" title="Edit"
+                    data-action="{{ url_for('reviews.edit_review', review_id=r.id) }}"
+                    data-user="{{ r.user_name }}" data-item="{{ r.target_title }}"
+                    data-rating="{{ r.rating }}" data-comment="{{ r.comment }}"
+                    data-tags="{{ r.tags|join(', ') }}">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger btn-delete" title="Delete"
+                    data-action="{{ url_for('reviews.delete_review', review_id=r.id) }}"
+                    data-user="{{ r.user_name }}" data-item="{{ r.target_title }}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No reviews found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer small text-muted">Showing {{ reviews|length }} review(s)</div>
+</div>
+
+<!-- Add modal (CREATE) -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content needs-validation" method="post" action="{{ url_for('reviews.add_review') }}" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-lg"></i> Add Review</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">User *</label>
+          <select class="form-select" name="user_id" required>
+            <option value="">Select a user...</option>
+            {% for u in users %}<option value="{{ u.user_id }}">{{ u.name }}</option>{% endfor %}
+          </select>
+          <div class="invalid-feedback">Please select a user.</div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <label class="form-label">Type *</label>
+            <select class="form-select" name="target_type" id="addType" required>
+              <option value="">Select...</option>
+              {% for t in target_types %}<option value="{{ t }}">{{ t|capitalize }}</option>{% endfor %}
+            </select>
+            <div class="invalid-feedback">Select a type.</div>
+          </div>
+          <div class="col-8">
+            <label class="form-label">Item *</label>
+            <select class="form-select" name="target_id" id="addTarget" required disabled>
+              <option value="">Select a type first</option>
+            </select>
+            <div class="invalid-feedback">Please select an item.</div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Rating *</label>
+          <select class="form-select" name="rating" required>
+            <option value="">Select...</option>
+            {% for n in range(5, 0, -1) %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}
+          </select>
+          <div class="invalid-feedback">Rating must be between 1 and 5.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Comment *</label>
+          <textarea class="form-control" name="comment" rows="3" maxlength="1000" required></textarea>
+          <div class="invalid-feedback">Comment is required.</div>
+        </div>
+        <div>
+          <label class="form-label">Tags <span class="text-muted small">(comma separated, optional)</span></label>
+          <input type="text" class="form-control" name="tags" placeholder="e.g. rock, live">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit modal (UPDATE) -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content needs-validation" method="post" id="editForm" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Review</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted mb-3"><span id="editUser"></span> on <strong id="editItem"></strong></p>
+        <div class="mb-3">
+          <label class="form-label">Rating *</label>
+          <select class="form-select" name="rating" id="editRating" required>
+            {% for n in range(5, 0, -1) %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Comment *</label>
+          <textarea class="form-control" name="comment" id="editComment" rows="3" maxlength="1000" required></textarea>
+          <div class="invalid-feedback">Comment is required.</div>
+        </div>
+        <div>
+          <label class="form-label">Tags <span class="text-muted small">(comma separated)</span></label>
+          <input type="text" class="form-control" name="tags" id="editTags">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete confirmation modal (DELETE) -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" id="deleteForm">
+      <div class="modal-header">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-circle"></i> Delete Review</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to delete <strong id="deleteUser"></strong>'s review of
+        <strong id="deleteItem"></strong>?
+        <div class="small text-muted mt-1">This action cannot be undone.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Items from MySQL, grouped by type: {"song": [{id, title}, ...], ...}
+  const TARGETS = {{ targets|tojson }};
+
+  // Add form: fill the "Item" list when the type changes
+  const addType = document.getElementById("addType");
+  const addTarget = document.getElementById("addTarget");
+  addType.addEventListener("change", () => {
+    const items = TARGETS[addType.value] || [];
+    addTarget.innerHTML = '<option value="">' + (items.length ? "Select..." : "Select a type first") + "</option>";
+    items.forEach(it => addTarget.add(new Option(it.title, it.id)));
+    addTarget.disabled = items.length === 0;
+  });
+
+  // Client-side validation before submitting (server validates again)
+  document.querySelectorAll(".needs-validation").forEach(form => {
+    form.addEventListener("submit", e => {
+      form.querySelectorAll("textarea").forEach(t => { if (!t.value.trim()) t.value = ""; });
+      if (!form.checkValidity()) { e.preventDefault(); e.stopPropagation(); }
+      form.classList.add("was-validated");
+    });
+  });
+
+  // Edit: copy the row's data into the edit modal
+  const editModal = new bootstrap.Modal("#editModal");
+  document.querySelectorAll(".btn-edit").forEach(btn => btn.addEventListener("click", () => {
+    const d = btn.dataset;
+    document.getElementById("editForm").action = d.action;
+    document.getElementById("editForm").classList.remove("was-validated");
+    document.getElementById("editUser").textContent = d.user;
+    document.getElementById("editItem").textContent = d.item;
+    document.getElementById("editRating").value = d.rating;
+    document.getElementById("editComment").value = d.comment;
+    document.getElementById("editTags").value = d.tags;
+    editModal.show();
+  }));
+
+  // Delete: ask for confirmation first
+  const deleteModal = new bootstrap.Modal("#deleteModal");
+  document.querySelectorAll(".btn-delete").forEach(btn => btn.addEventListener("click", () => {
+    document.getElementById("deleteForm").action = btn.dataset.action;
+    document.getElementById("deleteUser").textContent = btn.dataset.user;
+    document.getElementById("deleteItem").textContent = btn.dataset.item;
+    deleteModal.show();
+  }));
+</script>
+{% endblock %}
