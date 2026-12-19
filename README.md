@@ -52,7 +52,7 @@ _Member 2 (Ilgın): Flask + Jinja + Bootstrap; MySQL via mysql-connector-python,
 2. `pip install -r requirements.txt`
 3. Copy `.env.example` to `.env` and fill in your local credentials.
 4. Create the MySQL database `konserta_db` with sample data: `mysql -u root -p < database/init.sql` (re-running it resets the database)
-5. Once the reviews seed is complete, seed a fresh MongoDB database with `python database/seed_mongo.py`. The current seed is a placeholder that resets the `reviews` collection.
+5. Seed MongoDB with sample reviews: `python database/seed_mongo.py` (inserts 19 reviews; re-running it resets the `reviews` collection)
 6. Run: `python app.py` and open http://localhost:5001 (port 5000 is taken by AirPlay on macOS)
    The dashboard shows whether both databases are connected (`/health` returns the same as JSON).
 
