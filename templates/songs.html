@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% from "components/feedback.html" import record_modal %}
+{% set artists_tab = tab == "artists" %}
+{% set item = "artist" if artists_tab else "song" %}
+{% set create_url = url_for('songs.create_artist' if artists_tab else 'songs.create') %}
+
+{% macro actions(edit_url, delete_url, label, values) %}
+  <div class="row-actions">
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="modal" data-bs-target="#record-editor"
+            data-action="{{ edit_url }}" data-values='{{ values | tojson }}'
+            aria-label="Edit {{ label }}">
+      <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-danger"
+            data-bs-toggle="modal" data-bs-target="#record-delete"
+            data-action="{{ delete_url }}" data-label="{{ label }}"
+            aria-label="Delete {{ label }}">
+      <i class="bi bi-trash" aria-hidden="true"></i> Delete
+    </button>
+  </div>
+{% endmacro %}
+
+{% block title %}Artists & Songs{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+  <div>
+    <h1>Artists &amp; Songs</h1>
+    <p>{{ 'Manage artists and their record labels.' if artists_tab else 'Manage songs, performers, albums, and genres.' }}</p>
+  </div>
+  <button type="button" class="btn btn-brand add-button" data-bs-toggle="modal" data-bs-target="#record-editor"
+          {% if unavailable %}disabled{% endif %}>
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Add {{ item }}
+  </button>
+</header>
+
+<nav class="section-tabs" aria-label="Artist and song management">
+  <a href="{{ url_for('songs.index') }}"{% if not artists_tab %} aria-current="page"{% endif %}>
+    <i class="bi bi-music-note-beamed" aria-hidden="true"></i> Songs
+  </a>
+  <a href="{{ url_for('songs.index', tab='artists') }}"{% if artists_tab %} aria-current="page"{% endif %}>
+    <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Artists
+  </a>
+</nav>
+
+<section class="records-panel">
+  <form action="{{ url_for('songs.index') }}" method="get" class="record-filters" role="search">
+    {% if artists_tab %}<input type="hidden" name="tab" value="artists">{% endif %}
+    <div class="input-group search-field">
+      <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+      <input class="form-control" name="q" value="{{ q }}" aria-label="Search {{ tab }}"
+             placeholder="{{ 'Search by name, biography, or label' if artists_tab else 'Search by title, artist, or album' }}">
+    </div>
+    {% if artists_tab %}
+      <select class="form-select concert-filter" name="filter_id" aria-label="Filter by record label">
+        <option value="">All labels</option>
+        {% for l in labels %}<option value="{{ l.label_id }}" {% if filter_id == l.label_id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
+      </select>
+    {% else %}
+      <select class="form-select concert-filter" name="filter_id" aria-label="Filter by genre">
+        <option value="">All genres</option>
+        {% for g in genres %}<option value="{{ g.genre_id }}" {% if filter_id == g.genre_id %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+      </select>
+    {% endif %}
+    <button class="btn btn-outline-secondary">Search</button>
+    {% if q or filter_id %}
+      <a class="btn btn-link" href="{{ url_for('songs.index', tab=tab) }}">Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="table-responsive">
+    <table class="table align-middle record-table mb-0">
+      {% if artists_tab %}
+      <thead><tr><th scope="col">Artist</th><th scope="col">Record label</th><th scope="col">Songs</th><th scope="col" class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row">
+            {{ row.stage_name }}
+            {% if row.biography %}<span class="record-secondary">{{ row.biography | truncate(90) }}</span>{% endif %}
+          </th>
+          <td>{{ row.label_name or 'Independent' }}</td>
+          <td><span class="seat-tag">{{ row.song_count }}</span></td>
+          <td>{{ actions(
+            url_for('songs.update_artist', artist_id=row.artist_id),
+            url_for('songs.delete_artist', artist_id=row.artist_id), row.stage_name,
+            {'stage_name': row.stage_name, 'biography': row.biography or '',
+             'label_id': row.label_id or ''}) }}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+      <thead><tr><th scope="col">Song</th><th scope="col">Artists</th><th scope="col">Album</th><th scope="col">Genres</th><th scope="col">Length</th><th scope="col">Released</th><th scope="col" class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row">{{ row.title }}</th>
+          <td>
+            {{ row.main | map(attribute='stage_name') | join(', ') or '—' }}
+            {% if row.featured %}<span class="record-secondary">feat. {{ row.featured | map(attribute='stage_name') | join(', ') }}</span>{% endif %}
+          </td>
+          <td>{{ row.album_title or 'Single' }}</td>
+          <td>{% for g in row.genres %}<span class="badge rounded-pill text-bg-light border">{{ g.name }}</span> {% else %}&mdash;{% endfor %}</td>
+          <td class="text-nowrap">{{ row.length }}</td>
+          <td class="text-nowrap">{{ row.release_date or '—' }}</td>
+          <td>{{ actions(
+            url_for('songs.update', song_id=row.song_id),
+            url_for('songs.delete', song_id=row.song_id), row.title,
+            {'title': row.title, 'duration': row.duration,
+             'release_date': (row.release_date | string) if row.release_date else '',
+             'album_id': row.album_id or '',
+             'main_ids': row.main | map(attribute='artist_id') | list,
+             'featured_ids': row.featured | map(attribute='artist_id') | list,
+             'genre_ids': row.genres | map(attribute='genre_id') | list}) }}</td>
+        </tr>
+        {% endfor %}
+      {% endif %}
+      {% if not rows %}
+        <tr><td colspan="{{ 4 if artists_tab else 7 }}" class="empty-state">
+          {{ 'Records are currently unavailable.' if unavailable else 'No ' ~ tab ~ ' found.' }}
+        </td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% if not unavailable %}
+  <div class="small text-muted px-3 py-2">Showing {{ rows | length }} of {{ total }} {{ tab }}</div>
+  {% endif %}
+</section>
+
+{% call record_modal('record-editor', 'Add ' ~ item, create_url, 'Save') %}
+  <div class="row g-3">
+    {% if artists_tab %}
+      <div class="col-12">
+        <label class="form-label" for="artist-name">Stage name</label>
+        <input id="artist-name" class="form-control" name="stage_name" required maxlength="100">
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="artist-label">Record label</label>
+        <select id="artist-label" class="form-select" name="label_id">
+          <option value="">Independent (no label)</option>
+          {% for l in labels %}<option value="{{ l.label_id }}">{{ l.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="artist-bio">Biography <span class="text-muted fw-normal">(optional)</span></label>
+        <textarea id="artist-bio" class="form-control" name="biography" rows="3" maxlength="2000"></textarea>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <label class="form-label" for="song-title">Title</label>
+        <input id="song-title" class="form-control" name="title" required maxlength="200">
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="song-duration">Duration (seconds)</label>
+        <input id="song-duration" class="form-control" name="duration" type="number" min="1" max="86400" step="1" required placeholder="215">
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="song-date">Release date <span class="text-muted fw-normal">(optional)</span></label>
+        <input id="song-date" class="form-control" name="release_date" type="date" min="1000-01-01" max="9999-12-31">
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="song-album">Album</label>
+        <select id="song-album" class="form-select" name="album_id">
+          <option value="">Single (no album)</option>
+          {% for a in albums %}<option value="{{ a.album_id }}">{{ a.title }}</option>{% endfor %}
+        </select>
+      </div>
+      <fieldset class="col-md-6">
+        <legend class="form-label fs-6">Main artists</legend>
+        <div class="artist-options">
+          {% for a in artists %}
+            <label class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="main_ids" value="{{ a.artist_id }}">
+              <span class="form-check-label">{{ a.stage_name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="col-md-6">
+        <legend class="form-label fs-6">Featured artists <span class="text-muted fw-normal">(optional)</span></legend>
+        <div class="artist-options">
+          {% for a in artists %}
+            <label class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="featured_ids" value="{{ a.artist_id }}">
+              <span class="form-check-label">{{ a.stage_name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="col-12">
+        <legend class="form-label fs-6">Genres <span class="text-muted fw-normal">(optional)</span></legend>
+        <div class="artist-options">
+          {% for g in genres %}
+            <label class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="genre_ids" value="{{ g.genre_id }}">
+              <span class="form-check-label">{{ g.name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    {% endif %}
+  </div>
+{% endcall %}
+
+{% call record_modal('record-delete', 'Delete ' ~ item, '', 'Delete', destructive=true) %}
+  <p class="mb-1">Delete <strong data-delete-label></strong>?</p>
+  <p class="text-muted mb-0">{{ 'Its song, album and concert links will also be removed. This action is permanent.' if artists_tab else 'Its performer and genre links will also be removed. This action is permanent.' }}</p>
+{% endcall %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/records.js') }}"></script>
+{% endblock %}
