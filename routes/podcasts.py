@@ -1,4 +1,4 @@
-"""Podcasts page (Member 3) - MySQL CRUD.
+"""Podcasts page (Ceylin) - MySQL CRUD.
 
 Tables: Podcast, Host, Hosts (M:N podcast-host), Episode (weak entity, read-only count here)
 
@@ -8,7 +8,7 @@ Tables: Podcast, Host, Hosts (M:N podcast-host), Episode (weak entity, read-only
     POST /podcasts/<id>/delete      -> delete (episodes + host links      (Delete)
                                        cascade via ON DELETE CASCADE)
 
-This file is the REFERENCE PATTERN for the other MySQL pages.
+This file is the REFERENCE for the other MySQL pages.
 """
 import re
 
@@ -20,8 +20,7 @@ bp = Blueprint("podcasts", __name__, url_prefix="/podcasts")
 
 LANG_RE = re.compile(r"^[A-Za-z \-]+$")
 
-
-# ------------------------------------------------------------ helpers ----
+#helpers
 def read_form(form):
     """Return (data, errors) from the add/edit form."""
     data = {
@@ -67,7 +66,7 @@ def save_hosts(cur, podcast_id, host_ids):
         cur.execute("INSERT INTO Hosts (host_id, podcast_id) VALUES (%s, %s)", (hid, podcast_id))
 
 
-# --------------------------------------------------------------- READ ----
+#READ
 @bp.route("/")
 def index():
     q = request.args.get("q", "").strip()
@@ -125,7 +124,7 @@ def index():
                            languages=languages, hosts=hosts, total=total)
 
 
-# ------------------------------------------------------------- CREATE ----
+#CREATE
 @bp.route("/create", methods=["POST"])
 def create():
     data, errors = read_form(request.form)
@@ -136,12 +135,10 @@ def create():
     conn = get_mysql()
     cur = conn.cursor()
     try:
-        # Podcast.podcast_id has no AUTO_INCREMENT in the schema -> next id = MAX + 1
-        cur.execute("SELECT COALESCE(MAX(podcast_id), 0) + 1 FROM Podcast FOR UPDATE")
-        new_id = cur.fetchone()[0]
-        cur.execute("INSERT INTO Podcast (podcast_id, title, description, language) "
-                    "VALUES (%s, %s, %s, %s)",
-                    (new_id, data["title"], data["description"], data["language"]))
+        # podcast_id is AUTO_INCREMENT -> MySQL assigns it, read it back with last row id
+        cur.execute("INSERT INTO Podcast (title, description, language) VALUES (%s, %s, %s)",
+                    (data["title"], data["description"], data["language"]))
+        new_id = cur.lastrowid
         save_hosts(cur, new_id, data["host_ids"])
         conn.commit()
         flash(f'Podcast "{data["title"]}" added successfully!', "success")
@@ -153,7 +150,7 @@ def create():
     return redirect(url_for("podcasts.index"))
 
 
-# ------------------------------------------------------------- UPDATE ----
+#UPDATE
 @bp.route("/<int:podcast_id>/update", methods=["POST"])
 def update(podcast_id):
     data, errors = read_form(request.form)
@@ -181,7 +178,7 @@ def update(podcast_id):
     return redirect(url_for("podcasts.index"))
 
 
-# ------------------------------------------------------------- DELETE ----
+#DELETE
 @bp.route("/<int:podcast_id>/delete", methods=["POST"])
 def delete(podcast_id):
     conn = get_mysql()
