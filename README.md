@@ -39,7 +39,13 @@ The NoSQL component stores **user reviews** in MongoDB.
 - `rating`: filter by minimum rating
 
 ## Implementation
-_Member 2: Flask + Jinja + Bootstrap; MySQL via mysql-connector-python, MongoDB via PyMongo (see `db.py`)._
+_Member 2 (Ilgın): Flask + Jinja + Bootstrap; MySQL via mysql-connector-python, MongoDB via PyMongo (see `db.py`)._
+
+- **MySQL** is used through `mysql_query()` (SELECT, returns a list of dicts) and `get_mysql()` (cursor and transaction for INSERT/UPDATE/DELETE). Every request opens one connection, which is closed automatically at the end of the request. All queries use `%s` placeholders, so user input never goes into the SQL text.
+- **MongoDB** is used through `get_mongo_db()`, which returns the shared `konserta` database (`reviews` collection). It is only used by the Reviews page.
+- **Connection settings** come from `.env` (`MYSQL_*`, `MONGO_URI`, `MONGO_DATABASE`). The dashboard and `/health` show whether both databases are reachable.
+- **Writes** that touch several tables (for example a song with its performers and genres) run in one transaction: if one statement fails, everything is rolled back.
+- **Validation** is done in the browser (required fields, lengths, number and date inputs) and again on the server, so invalid forms are rejected with a message.
 
 ## Setup instructions
 1. Install Python 3.10+, MySQL 8 and MongoDB (or use MongoDB Atlas).
@@ -54,7 +60,7 @@ _Member 2: Flask + Jinja + Bootstrap; MySQL via mysql-connector-python, MongoDB 
 | Member | Page | Database | Other work |
 |---|---|---|---|
 | Member 1 | Reviews | MongoDB | seed_mongo.py, NoSQL design |
-| Member 2 | Artists & Songs | MySQL | init.sql |
+| Ilgın (Member 2) | Artists & Songs | MySQL | init.sql, Implementation section |
 | Member 3 | Podcasts | MySQL | Flask skeleton, db.py, setup |
 | Mahmut (Member 4) | Concerts & Tickets | MySQL | Shared navigation, modal and toast templates, setup review, delivery ZIP |
 
@@ -67,6 +73,19 @@ templates/          base.html (layout) + one template per page
 static/             shared theme and modal behavior
 database/           init.sql (MySQL), seed_mongo.py (MongoDB)
 ```
+
+## Artists & Songs
+
+Open **Artists & Songs** from the main navigation. The **Songs** tab lists
+songs with their main and featured artists, album, genres, length and release
+date. Songs can be searched by title, artist or album, filtered by genre, and
+added, edited or deleted together with their performers and genres. The
+**Artists** tab lists artists with their record label and number of songs. It
+can be searched by name, biography or label, filtered by label, and artists can
+be added, edited or deleted. A song needs a title and a duration in seconds;
+an artist cannot be both main and featured on the same song. Deleting a song or
+an artist also removes its links (performers, genres, concert lineups); the
+other records stay.
 
 ## Concerts & Tickets
 
