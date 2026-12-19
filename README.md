@@ -2,8 +2,41 @@
 
 CS306 Project Part 1 (Group 16) – Web application on MySQL + MongoDB.
 
-## Database design (NoSQL)
-_Member 1: `reviews` collection, document structure, why document storage fits._
+## Database Design (NoSQL)
+
+The NoSQL component stores **user reviews** in MongoDB.
+
+- **Database:** `konserta`
+- **Collection:** `reviews`
+- **Sample data:** `python database/seed_mongo.py` (inserts 19 reviews)
+
+### Document structure
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | ObjectId | Created automatically by MongoDB |
+| `user_id` | int | Refers to `Users.user_id` in MySQL |
+| `user_name` | string | Copied from MySQL so the list page needs no join |
+| `target_type` | string | `"song"`, `"album"` or `"podcast"` |
+| `target_id` | int | Refers to `Song`, `Album` or `Podcast` in MySQL |
+| `target_title` | string | Copied from MySQL |
+| `rating` | int | 1 to 5 |
+| `comment` | string | Required, max 1000 characters |
+| `tags` | array of strings | Optional keywords, e.g. `["rock", "live"]` |
+| `created_at` | datetime | When the review was written |
+| `updated_at` | datetime / null | Last edit time, `null` if never edited |
+
+### Why MongoDB for reviews?
+
+- Reviews are flexible: a review can have any number of tags, and new fields can be added later without changing a schema.
+- Each review is read and written as one document, so no joins are needed.
+- Users and reviewed items still come from MySQL, so every review points to a record that really exists.
+
+### Indexes
+
+- `(target_type, target_id)`: find reviews of one item
+- `user_id`: find reviews of one user
+- `rating`: filter by minimum rating
 
 ## Implementation
 _Member 2: Flask + Jinja + Bootstrap; MySQL via mysql-connector-python, MongoDB via PyMongo (see `db.py`)._
