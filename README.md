@@ -99,6 +99,37 @@ Remove a concert's ticket records before deleting the concert.
 The shared layout is in `templates/base.html`. The modal and toast macros in
 `templates/components/feedback.html` can be used from any page that extends it.
 
+## Testing
+
+All screenshots are in the `screenshots/` folder. Each test shows the web
+interface together with the database, so the changes can be seen in the
+actual data.
+
+### MongoDB – Reviews
+
+| Test | What we did and what happened | Screenshots |
+|---|---|---|
+| Insert a new record | Added a 5★ review by Ayse Demir for the song "Sahil" using **Add Review**. A success message is shown and the new review appears at the top of the list. In Compass, the new document is found and the collection grows from 19 to 20 documents. | [UI](screenshots/01_insert_ui.png) · [Compass](screenshots/01_insert_compass.png) |
+| Retrieve records | The Reviews page lists all 20 reviews ("Showing 20 review(s)"). Compass shows the same 20 documents. | [UI](screenshots/02_retrieve_ui.png) · [Compass](screenshots/02_retrieve_compass.png) |
+| Search and filter | Filtering by Type = Podcast and Min. rating = 4+ returns 3 reviews. The same query in Compass (`{target_type: "podcast", rating: {$gte: 4}}`) returns the same 3 documents. | [UI](screenshots/03_search_ui.png) · [Compass](screenshots/03_search_compass.png) |
+| Update a record | Changed the review's rating from 5 to 3 and edited its comment. The page shows the new values with an "edited" label. In Compass, the same document (same `_id`) has the new values and `updated_at` is filled. | [UI](screenshots/04_update_ui.png) · [Compass](screenshots/04_update_compass.png) |
+| Delete a record | Clicking delete first opens a confirmation dialog. After confirming, the review disappears from the list. In Compass, the document can no longer be found and the count drops from 20 to 19. | [Confirm](screenshots/05_delete_confirm_ui.png) · [UI](screenshots/05_delete_ui.png) · [Compass](screenshots/05_delete_compass.png) |
+| Submit invalid input | Submitting an empty Add Review form shows an error message under each required field (user, type, rating, comment), and nothing is saved. Compass still shows 19 documents. | [UI](screenshots/06_invalid_ui.png) · [Compass](screenshots/06_invalid_compass.png) |
+
+### MySQL – Podcasts
+
+The same tests on a relational page, checked in MySQL Workbench
+(`konserta_db`, tables `Podcast` and `Hosts`).
+
+| Test | What we did and what happened | Screenshots |
+|---|---|---|
+| Retrieve records | The Podcasts page lists the 3 sample podcasts with their hosts and episode counts. `SELECT * FROM Podcast` returns the same 3 rows. | [UI](screenshots/mysql_podcasts/1_read_ui.png) · [Workbench](screenshots/mysql_podcasts/1_read_workbench.png) |
+| Search and filter | Searching for "tech" returns 1 of 3 podcasts (Tech Talk Turkiye). `WHERE title LIKE '%Tech%'` returns the same row. | [UI](screenshots/mysql_podcasts/2_search_ui.png) · [Workbench](screenshots/mysql_podcasts/2_search_workbench.png) |
+| Insert a new record | Added "Test Podcast" (English) with host Sarah Collins. A success message is shown and it appears as podcast 4. In MySQL, the new row exists in `Podcast` and `Hosts` links it to host 2 (Sarah Collins). | [Form](screenshots/mysql_podcasts/3_create_form.png) · [UI](screenshots/mysql_podcasts/3_create_ui.png) · [Podcast](screenshots/mysql_podcasts/3_create_workbench_podcast.png) · [Hosts](screenshots/mysql_podcasts/3_create_workbench_hosts.png) |
+| Update a record | Changed the title and description and added David Park as a second host. The list shows the new values. In MySQL, podcast 4 has the new title and `Hosts` has two rows (hosts 2 and 3). | [Form](screenshots/mysql_podcasts/4_update_form.png) · [UI](screenshots/mysql_podcasts/4_update_ui.png) · [Podcast](screenshots/mysql_podcasts/4_update_workbench_podcast.png) · [Hosts](screenshots/mysql_podcasts/4_update_workbench_hosts.png) |
+| Submit invalid input | Saving with an empty title and "123" as language shows "Title is required" and "Letters only" under the fields, and nothing is saved. | [UI](screenshots/mysql_podcasts/5_validation_ui.png) |
+| Delete a record | Clicking delete opens a confirmation dialog. After confirming, the podcast disappears from the list. In MySQL, both queries for podcast 4 (`Podcast` and `Hosts`) return 0 rows, so its host links were removed too. | [Confirm](screenshots/mysql_podcasts/6_delete_confirm.png) · [UI](screenshots/mysql_podcasts/6_delete_ui.png) · [Podcast](screenshots/mysql_podcasts/6_delete_workbench_podcast.png) · [Hosts](screenshots/mysql_podcasts/6_delete_workbench_hosts.png) |
+
 ## Final setup and ZIP
 
 The extracted ZIP was checked with MySQL 8.0.28 and MongoDB 8.0.18 in fresh
