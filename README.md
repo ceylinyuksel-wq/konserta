@@ -134,18 +134,19 @@ The same tests on a relational page, checked in MySQL Workbench
 
 The extracted ZIP was checked with MySQL 8.0.28 and MongoDB 8.0.18 in fresh
 test databases. Both connections, sample MySQL data, concert and ticket CRUD,
-and concurrent duplicate-seat rejection passed. MongoDB was checked with a
-temporary review document. The team reviews seed is still pending.
+and concurrent duplicate-seat rejection passed.
 
 1. Extract the ZIP into a new folder. Create a virtual environment, install
    `requirements.txt` and configure `.env` using `.env.example`.
 2. Import `database/init.sql` into a **disposable** MySQL instance for the clean
    setup check. The script drops and recreates `konserta_db`.
-3. Run the app and open `/health` to check both database connections. Confirm
-   the Concerts and Tickets tabs load their sample records.
+3. Seed a disposable MongoDB database with `python database/seed_mongo.py`.
+   The script resets the `reviews` collection and inserts 19 sample reviews.
+   Run the app and open `/health` to check both database connections. Confirm
+   the Concerts, Tickets and Reviews pages load their sample records.
 4. Add a concert with a venue and performer. Open its Tickets tab, add a ticket,
    try the same seat again, edit and delete the ticket, and then delete the
    concert.
 5. Package the source, including `.env.example`, `database/`, `routes/`,
-   `templates/` and `static/`. Keep credentials, Git metadata and local
+   `templates/`, `static/` and `screenshots/`. Keep credentials, Git metadata and local
    environments outside the ZIP.
