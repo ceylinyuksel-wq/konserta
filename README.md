@@ -39,7 +39,9 @@ The NoSQL component stores **user reviews** in MongoDB.
 - `rating`: filter by minimum rating
 
 ## Implementation
-_Member 2 (Ilgın): Flask + Jinja + Bootstrap; MySQL via mysql-connector-python, MongoDB via PyMongo (see `db.py`)._
+_Section written by Ilgın (Member 2)._
+
+The app uses Flask + Jinja + Bootstrap; MySQL via mysql-connector-python and MongoDB via PyMongo (see `db.py`).
 
 - **MySQL** is used through `mysql_query()` (SELECT, returns a list of dicts) and `get_mysql()` (cursor and transaction for INSERT/UPDATE/DELETE). Every request opens one connection, which is closed automatically at the end of the request. All queries use `%s` placeholders, so user input never goes into the SQL text.
 - **MongoDB** is used through `get_mongo_db()`, which returns the shared `konserta` database (`reviews` collection). It is only used by the Reviews page.
@@ -59,9 +61,9 @@ _Member 2 (Ilgın): Flask + Jinja + Bootstrap; MySQL via mysql-connector-python,
 ## Individual contributions
 | Member | Page | Database | Other work |
 |---|---|---|---|
-| Member 1 | Reviews | MongoDB | seed_mongo.py, NoSQL design |
+| Artun (Member 1) | Reviews | MongoDB | seed_mongo.py, NoSQL design |
 | Ilgın (Member 2) | Artists & Songs | MySQL | init.sql, Implementation section |
-| Member 3 | Podcasts | MySQL | Flask skeleton, db.py, setup |
+| Ceylin (Member 3) | Podcasts | MySQL | Flask skeleton, db.py, setup |
 | Mahmut (Member 4) | Concerts & Tickets | MySQL | Shared navigation, modal and toast templates, setup review, delivery ZIP |
 
 ## Project structure

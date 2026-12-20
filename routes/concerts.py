@@ -1,4 +1,4 @@
-"""MySQL-backed management of concerts, performers, and tickets."""
+"""Concerts & Tickets page (Member 4 - Mahmut) - MySQL CRUD for concerts, performers, and tickets."""
 from contextlib import contextmanager
 from datetime import date, time
 from decimal import Decimal

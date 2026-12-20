@@ -14,10 +14,10 @@ def create_app():
     db.init_app(app)
 
     # Each page is a blueprint in routes/ (one per group member)
-    from routes.songs import bp as songs_bp          # Member 2 - MySQL
-    from routes.podcasts import bp as podcasts_bp    # Member 3 - MySQL
-    from routes.concerts import bp as concerts_bp    # Member 4 - MySQL
-    from routes.reviews import bp as reviews_bp      # Member 1 - MongoDB
+    from routes.songs import bp as songs_bp          # Member 2 (Ilgın) - MySQL
+    from routes.podcasts import bp as podcasts_bp    # Member 3 (Ceylin) - MySQL
+    from routes.concerts import bp as concerts_bp    # Member 4 (Mahmut) - MySQL
+    from routes.reviews import bp as reviews_bp      # Member 1 (Artun) - MongoDB
 
     for bp in (songs_bp, podcasts_bp, concerts_bp, reviews_bp):
         app.register_blueprint(bp)

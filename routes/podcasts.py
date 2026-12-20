@@ -1,4 +1,4 @@
-"""Podcasts page (Ceylin) - MySQL CRUD.
+"""Podcasts page (Member 3 - Ceylin) - MySQL CRUD.
 
 Tables: Podcast, Host, Hosts (M:N podcast-host), Episode (weak entity, read-only count here)
 

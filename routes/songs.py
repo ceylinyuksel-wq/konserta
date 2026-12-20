@@ -1,4 +1,4 @@
-"""Artists & Songs page (Member 2) - MySQL CRUD.
+"""Artists & Songs page (Member 2 - Ilgın) - MySQL CRUD.
 
 Two tabs on one page (same layout as Concerts & Tickets):
 
