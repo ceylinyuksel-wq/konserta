@@ -13,7 +13,7 @@ load_dotenv()  # optional: values in a local .env file replace the ones below
 #  Never commit or submit a real API key or password.
 # =====================================================================
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "YOUR_OPENROUTER_API_KEY")
-MODEL_NAME = "openrouter/free"      # any model name from openrouter.ai/models
+MODEL_NAME = "nvidia/nemotron-3-ultra-550b-a55b:free"      # any model name from openrouter.ai/models
 
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = int(os.getenv("DB_PORT", "3306"))
