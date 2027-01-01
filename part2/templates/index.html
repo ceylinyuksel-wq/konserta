@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konserta SQL Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {# Plain working page. Mahmut (Member 4) owns the design: change anything,
+     but keep the id attributes, because static/app.js uses them. #}
+  <header><strong>Konserta</strong> SQL Assistant <small>{{ database }} · {{ model }}</small></header>
+  <main>
+    <label for="question">Question</label>
+    <textarea id="question" rows="2" placeholder="How many songs does each artist have?"></textarea>
+    <button id="generate" type="button">Generate SQL</button>
+    <p id="agent-message" role="status" hidden></p>
+
+    <label for="sql">SQL editor</label>
+    <textarea id="sql" rows="9" spellcheck="false" placeholder="SELECT ..."></textarea>
+    <button id="run" type="button">Run</button>
+
+    <h2>Results</h2>
+    <p id="result-message" role="status">Run a query to see its results.</p>
+    <div id="results"></div>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

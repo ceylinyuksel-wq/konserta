@@ -1,0 +1,20 @@
+/* Minimal styling with the Part 1 colors. Mahmut (Member 4) owns the design. */
+:root { --brand: #6741cb; --ink: #211b32; --line: #e7e1ef; --muted: #625a70; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8f7fb; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+header { background: #211634; color: #fff; padding: 1rem 1.5rem; }
+header small { margin-left: .75rem; color: #cbbde0; }
+main { width: min(100% - 32px, 960px); margin: 1.5rem auto 4rem; }
+label { display: block; margin: 1.25rem 0 .35rem; font-weight: 600; }
+textarea { width: 100%; padding: .7rem; border: 1px solid #a99fb8; border-radius: .5rem; font: inherit; }
+#sql { font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+button { margin-top: .5rem; padding: .55rem 1.1rem; border: 0; border-radius: .5rem;
+         background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+h2 { margin: 2rem 0 .25rem; font-size: 1.15rem; }
+p { color: var(--muted); margin: .5rem 0; }
+p.error { color: #a3182f; }
+#results { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { padding: .5rem .75rem; border: 1px solid var(--line); text-align: left; }
+th { background: #f0e9ff; }
